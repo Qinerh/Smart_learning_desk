@@ -1,0 +1,2 @@
+html Ä¿Â¼ÏÂ python -m http.server 8000
+ä¯ÀÀÆ÷·ÃÎÊhttp://localhost:8000/led-monitor.html

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CF-Design Name="Project_1024_600_Demo" ScreenWidth="1024" ScreenHeight="600" DeviceType="5" 		StratScreen="52" ScreenRotate="0" LockSetting="1" Baud="7" TouchScreen="1" CRC="0" 		SliderSwitchPic="0" SlidingRange="0" SliderStartPicID="65535" SliderEndPicID ="65535" 		Bee="2" AutoBackLight="0" StanByTime="10" ActivateBrightness="52" 		StandbyBrightness="20" BackLightInform="0" m_nBackLight="52" TouchInform="0" 		SwitchScreenInform="0" ButtonEventInform="2" CmdProtocolType="0" ModbusSlaveAddr="1" 		UserDefinedShortKeyEn="1" UserDefinedShortKeyPhoID="42"  UserDefinedBigKeyEn="1" 		UserDefinedBigKeyPhoID="40" netMode="0" SSIDName="" PWD="" NetService="0" 		ServiceIP="192.168.1.62"  Port="5050" NetCmd="1"	PollingDelay="10" ResponseTimeOut="100" 		ConiueReading="64" ReadMethod="1" OptimizeReading="0" SaveSetting="0" >
+<Pages>
+<Page RelativePath="Pic0.tft" PageNumber="52"/>
+</Pages>
+<Images/>
+<Waves/>
+</CF-Design>

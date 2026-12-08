@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cficon>
+<file path="工作中.png"/>
+<file path="暂停.png"/>
+<file path="停止.png"/>
+<file path="隐藏.png"/>
+</cficon>

@@ -1,0 +1,732 @@
+﻿﻿﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>学习环境监控中心</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#3B82F6',
+            secondary: '#10B981',
+            danger: '#EF4444',
+            warning: '#F59E0B',
+            dark: '#1E293B',
+            light: '#F8FAFC'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      }
+    }
+  </script>
+  
+  <style type="text/tailwindcss">
+    @layer utilities {
+      .led-glow {
+        box-shadow: 0 0 15px currentColor;
+      }
+      .serial-connect {
+        @apply bg-secondary hover:bg-secondary/80 text-white;
+      }
+      .serial-disconnect {
+        @apply bg-danger hover:bg-danger/80 text-white;
+      }
+      .card-shadow {
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      }
+      .sensor-card {
+        @apply bg-white rounded-lg p-4 mb-6 card-shadow transition-all duration-300 hover:shadow-lg;
+      }
+      .posture-warning {
+        animation: pulse 1.5s infinite;
+      }
+      @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+        70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+      }
+    }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen font-sans text-dark">
+  <!-- 顶部导航栏 -->
+  <header class="bg-white shadow-sm sticky top-0 z-10">
+    <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+      <div class="flex items items-center space-x-2">
+        <i class="fa fa-graduation-cap text-primary text-2xl"></i>
+        <h1 class="text-xl md:text-2xl font-bold text-primary">学习环境监控中心</h1>
+      </div>
+      <div class="text-sm text-gray-500">
+        <span id="connection-status" class="flex items-center">
+          <i class="fa fa-circle text-danger mr-1"></i>
+          <span>未连接</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-4 py-6">
+    <!-- 串口控制区域 -->
+    <section class="sensor-card">
+      <h2 class="text-lg font-semibold mb-4 flex items-center">
+        <i class="fa fa-plug text-primary mr-2"></i>设备连接
+      </h2>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="md:col-span-2">
+          <label for="baudRate" class="block text-sm font-medium text-gray-700 mb-1">波特率</label>
+          <select id="baudRate" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50">
+            <option value="9600">9600</option>
+            <option value="19200">19200</option>
+            <option value="38400">38400</option>
+            <option value="57600">57600</option>
+            <option value="115200" selected>115200</option>
+          </select>
+        </div>
+        <div class="md:col-span-2 flex space-x-3">
+          <button id="connectBtn" class="flex-1 py-2 px-4 rounded-md font-medium serial-connect transition duration-200">
+            <i class="fa fa-connectdevelop mr-1"></i>连接设备
+          </button>
+          <button id="disconnectBtn" class="flex-1 py-2 px-4 rounded-md font-medium serial-disconnect transition duration-200" disabled>
+            <i class="fa fa-unlink mr-1"></i>断开连接
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主要监控区域 -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <!-- LED状态显示 -->
+      <section class="sensor-card">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+          <i class="fa fa-lightbulb-o text-primary mr-2"></i>台灯状态
+        </h2>
+        <div class="flex flex-col items-center">
+          <div id="led" class="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center mb-4 transition-all duration-300">
+            <i class="fa fa-lightbulb-o text-5xl text-gray-400"></i>
+          </div>
+          <h3 class="font-medium text-lg">学习台灯</h3>
+          <p id="led-status" class="text-sm text-gray-500">未连接</p>
+        </div>
+      </section>
+
+      <!-- 光照强度显示 -->
+      <section class="sensor-card">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+          <i class="fa fa-sun-o text-warning mr-2"></i>光照强度
+        </h2>
+        <div class="flex flex-col items-center">
+          <div class="w-32 h-32 rounded-full bg-blue-50 flex items-center justify-center mb-4">
+            <i class="fa fa-sun-o text-5xl text-warning"></i>
+          </div>
+          <h3 class="font-medium text-lg">当前光照</h3>
+          <p id="light-intensity" class="text-xl font-semibold text-primary my-2">-- 流明</p>
+          <p id="light-status" class="text-sm text-gray-500">等待数据...</p>
+        </div>
+      </section>
+
+      <!-- 坐姿检测显示 -->
+      <section class="sensor-card">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+          <i class="fa fa-user text-primary mr-2"></i>坐姿检测
+        </h2>
+        <div class="flex flex-col items-center">
+          <div id="posture" class="w-32 h-32 rounded-full bg-green-50 flex items-center justify-center mb-4 transition-all duration-300">
+            <i class="fa fa-check text-5xl text-secondary"></i>
+          </div>
+          <h3 class="font-medium text-lg">俯仰角</h3>
+          <p id="posture-angle" class="text-xl font-semibold text-primary my-2">-- °</p>
+          <p id="posture-status" class="text-sm text-gray-500">等待数据...</p>
+        </div>
+      </section>
+
+      <!-- 运行计时显示 -->
+      <section class="sensor-card">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+          <i class="fa fa-clock-o text-primary mr-2"></i>运行计时
+        </h2>
+        <div class="flex flex-col items-center">
+          <div class="w-32 h-32 rounded-full bg-gray-50 flex items-center justify-center mb-4">
+            <i class="fa fa-clock-o text-5xl text-primary"></i>
+          </div>
+          <h3 class="font-medium text-lg">设备运行时长</h3>
+          <p id="runtime-duration" class="text-xl font-semibold text-primary my-2">00:00:00</p>
+          <div class="flex space-x-3 mt-2">
+            <button id="resetRuntimeBtn" class="py-1 px-3 text-sm bg-gray-200 hover:bg-gray-300 rounded transition duration-200" disabled>
+              <i class="fa fa-refresh mr-1"></i>重置计时
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 学习时间设定与计时 -->
+      <section class="sensor-card">
+        <h2 class="text-lg font-semibold mb-4 flex items-center">
+          <i class="fa fa-book text-primary mr-2"></i>学习计时
+        </h2>
+        <div class="flex flex-col items-center">
+          <div id="study-timer-icon" class="w-32 h-32 rounded-full bg-gray-50 flex items-center justify-center mb-4">
+            <i class="fa fa-hourglass-start text-5xl text-primary"></i>
+          </div>
+          <h3 class="font-medium text-lg">设定学习时间</h3>
+          <p id="study-set-time" class="text-sm text-gray-500 mb-1">未设定</p>
+          <h3 class="font-medium text-lg mt-2">剩余时间</h3>
+          <p id="study-remaining-time" class="text-xl font-semibold text-primary my-2">00:00</p>
+          <p id="study-status" class="text-sm text-gray-500">等待开始...</p>
+        </div>
+      </section>
+    </div>
+
+    <!-- 数据日志区域 -->
+    <section class="sensor-card">
+      <h2 class="text-lg font-semibold mb-4 flex items-center">
+        <i class="fa fa-file-text-o text-primary mr-2"></i>数据日志
+      </h2>
+      <div class="flex flex-col h-64">
+        <div id="log-container" class="flex-1 bg-gray-50 rounded-md p-3 overflow-y-auto text-sm font-mono">
+          <p class="text-gray-500">等待连接设备...</p>
+        </div>
+        <div class="mt-3 flex justify-end">
+          <button id="clearLogBtn" class="py-1 px-3 text-sm bg-gray-200 hover:bg-gray-300 rounded transition duration-200">
+            <i class="fa fa-trash-o mr-1"></i>清空日志
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-dark text-white mt-8 py-6">
+    <div class="container mx-auto px-4 text-center text-sm">
+      <p>学习环境监控中心 &copy; 2023 | 使用Web Serial API实现</p>
+      <p class="mt-1 text-gray-400">支持浏览器: Chrome 89+, Edge 89+</p>
+    </div>
+  </footer>
+
+  <script>
+    // 全局变量
+    let port = null;
+    let reader = null; // 串口读取器
+    let isConnected = false; // 连接状态标志
+    let readLoopActive = false; // 读取循环状态（防止重复启动）
+    let runtimeTimer = null;
+    let runtimeSeconds = 0;
+    let studyTimer = null;
+    let studySetSeconds = 0;
+    let studyRemainingSeconds = 0;
+    let isStudyActive = false;
+    const logContainer = document.getElementById('log-container');
+    // 数据解析相关
+    let dataBuffer = '';
+    const END_MARKER = 'end\n'; // 结束符
+    const END_MARKER_LENGTH = END_MARKER.length; // 结束符长度
+    
+    // DOM元素
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const resetRuntimeBtn = document.getElementById('resetRuntimeBtn');
+    const baudRateSelect = document.getElementById('baudRate');
+    const connectionStatus = document.getElementById('connection-status');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+    
+    // 监控元素
+    const ledElement = document.getElementById('led');
+    const ledStatus = document.getElementById('led-status');
+    const lightIntensity = document.getElementById('light-intensity');
+    const lightStatus = document.getElementById('light-status');
+    const runtimeDuration = document.getElementById('runtime-duration');
+    
+    // 新增元素 - 坐姿检测
+    const postureElement = document.getElementById('posture');
+    const postureAngle = document.getElementById('posture-angle');
+    const postureStatus = document.getElementById('posture-status');
+    
+    // 新增元素 - 学习计时
+    const studySetTime = document.getElementById('study-set-time');
+    const studyRemainingTime = document.getElementById('study-remaining-time');
+    const studyStatus = document.getElementById('study-status');
+    const studyTimerIcon = document.getElementById('study-timer-icon');
+
+    // 初始化页面
+    function init() {
+      if (!('serial' in navigator)) {
+        addLog('浏览器不支持Web Serial API，请使用Chrome 89+或Edge 89+', 'error');
+        connectBtn.disabled = true;
+        return;
+      }
+      addLog('页面已加载，等待连接设备...');
+    }
+
+    // 连接设备
+    async function connectSerial() {
+      if (isConnected) return; // 防止重复连接
+      
+      try {
+        port = await navigator.serial.requestPort();
+        const baudRate = parseInt(baudRateSelect.value);
+        await port.open({ baudRate });
+        
+        isConnected = true;
+        readLoopActive = true; // 激活读取循环
+        dataBuffer = ''; // 重置缓冲区
+        updateConnectionStatus();
+        addLog(`已连接设备，波特率: ${baudRate}`);
+        
+        // 启动数据读取
+        await startReading();
+        startRuntimeTimer();
+        
+        // 更新按钮状态
+        connectBtn.disabled = true;
+        disconnectBtn.disabled = false;
+        resetRuntimeBtn.disabled = false;
+        baudRateSelect.disabled = true;
+        
+        // 重置显示
+        resetMonitoringStatus();
+        
+      } catch (err) {
+        addLog(`连接失败: ${err.message}`, 'error');
+        // 异常时清理状态
+        isConnected = false;
+        port = null;
+        reader = null;
+      }
+    }
+
+    // 断开设备连接
+    async function disconnectSerial() {
+      if (!isConnected || !port) return;
+      
+      try {
+        // 标记连接状态为断开
+        isConnected = false;
+        readLoopActive = false;
+        
+        // 释放reader锁
+        if (reader) {
+          addLog('释放reader锁...');
+          reader.releaseLock();
+          reader = null;
+        }
+        
+        // 关闭端口
+        if (port && port.readable) {
+          addLog('关闭串口端口...');
+          await port.close();
+          port = null;
+        }
+        
+        // 更新状态
+        updateConnectionStatus();
+        addLog('已成功断开设备连接');
+        
+        // 停止计时
+        stopRuntimeTimer();
+        stopStudyTimer();
+        
+        // 更新按钮状态
+        connectBtn.disabled = false;
+        disconnectBtn.disabled = true;
+        resetRuntimeBtn.disabled = true;
+        baudRateSelect.disabled = false;
+        
+        // 重置显示
+        resetMonitoringStatus(true);
+        
+      } catch (err) {
+        addLog(`断开连接失败: ${err.message}`, 'error');
+        // 失败后强制重置状态
+        isConnected = false;
+        port = null;
+        reader = null;
+        updateConnectionStatus();
+      }
+    }
+
+    // 读取串口数据
+    async function startReading() {
+      if (!port || !isConnected) return;
+      
+      try {
+        const textDecoder = new TextDecoderStream('utf-8');
+        const readableStreamClosed = port.readable.pipeTo(textDecoder.writable);
+        
+        // 获取reader并标记
+        reader = textDecoder.readable.getReader();
+        addLog('开始读取数据...');
+        
+        // 读取循环（受readLoopActive控制）
+        while (readLoopActive && isConnected) {
+          const { value, done } = await reader.read();
+          
+          // 流结束或主动断开
+          if (done || !isConnected) {
+            addLog('数据读取流已结束');
+            break;
+          }
+          
+          // 处理接收到的数据
+          if (value) {
+            // 打印原始数据
+            const hexLog = Array.from(value).map(c => c.charCodeAt(0).toString(16).padStart(2, '0')).join(' ');
+            addLog(`接收原始数据（ASCII）: ${JSON.stringify(value)} | （十六进制）: ${hexLog}`);
+            
+            // 拼接缓冲区并解析
+            dataBuffer += value;
+            parseDataBuffer();
+          }
+        }
+        
+        // 退出循环后清理
+        reader.releaseLock();
+        reader = null;
+        await readableStreamClosed.catch(err => addLog(`流关闭错误: ${err.message}`, 'error'));
+        
+      } catch (err) {
+        addLog(`读取数据错误: ${err.message}`, 'error');
+        // 读取错误时自动断开连接
+        if (isConnected) {
+          await disconnectSerial();
+        }
+      }
+    }
+
+    // 解析数据缓冲区
+    function parseDataBuffer() {
+      // 循环查找所有完整数据包（支持连续多组数据）
+      while (dataBuffer.length >= END_MARKER_LENGTH) {
+        // 查找结束符位置
+        const endIndex = dataBuffer.indexOf(END_MARKER);
+        if (endIndex === -1) break; // 未找到完整结束符，退出循环
+        
+        // 提取完整数据（不含结束符）
+        const fullData = dataBuffer.substring(0, endIndex);
+        // 移除已解析数据（包含结束符）
+        dataBuffer = dataBuffer.substring(endIndex + END_MARKER_LENGTH);
+        
+        addLog(`解析到完整数据: ${fullData}`);
+        
+        // 处理特殊命令（无冒号格式的）
+        if (fullData === 'startstudy') {
+          addLog('接收到开始学习命令');
+          handleStudyStart();
+          continue;
+        }
+        
+        if (fullData === 'endstudy') {
+          addLog('接收到结束学习命令');
+          handleStudyEnd();
+          continue;
+        }
+        
+        // 分割dataname和data（格式：dataname:data）
+        const colonIndex = fullData.indexOf(':');
+        if (colonIndex === -1) {
+          addLog(`数据格式错误（缺少冒号）: ${fullData}`, 'error');
+          continue;
+        }
+        
+        const dataName = fullData.substring(0, colonIndex).trim();
+        const dataValue = fullData.substring(colonIndex + 1).trim();
+        
+        addLog(`解析结果 - 命令: ${dataName}, 数值: ${dataValue}`);
+        handleParsedData(dataName, dataValue); // 处理解析后的数据
+      }
+    }
+
+    // 处理解析后的数据
+    function handleParsedData(dataName, dataValue) {
+      switch (dataName) {
+        case 'gzqd': // 光照强度（16位整型）
+          const lightVal = parseInt(dataValue, 10);
+          if (!isNaN(lightVal) && lightVal >= 0 && lightVal <= 65535) {
+            addLog(`更新光照强度: ${lightVal} 流明`);
+            updateLightIntensity(lightVal);
+          } else {
+            addLog(`gzqd数据无效（需0~65535）: ${dataValue}`, 'error');
+          }
+          break;
+          
+        case 'LEDstatus': // LED状态（布尔型）
+          const isLedOn = (dataValue === '1' || dataValue.toLowerCase() === 'true');
+          addLog(`更新LED状态: ${isLedOn ? '开启' : '关闭'}`);
+          updateLEDStatus(isLedOn ? 'ON' : 'OFF');
+          break;
+          
+        case 'Runtime': // 运行时长（16位整型，秒）
+          const runtimeSec = parseInt(dataValue, 10);
+          if (!isNaN(runtimeSec) && runtimeSec >= 0 && runtimeSec <= 65535) {
+            addLog(`更新运行时长: ${runtimeSec} 秒`);
+            runtimeSeconds = runtimeSec;
+            updateRuntimeDuration();
+          } else {
+            addLog(`Runtime数据无效（需0~65535）: ${dataValue}`, 'error');
+          }
+          break;
+          
+        case 'mpu6050pitch': // 陀螺仪俯仰角
+          const pitchVal = parseFloat(dataValue);
+          if (!isNaN(pitchVal)) {
+            addLog(`更新俯仰角: ${pitchVal}°`);
+            updatePostureStatus(pitchVal);
+          } else {
+            addLog(`mpu6050pitch数据无效: ${dataValue}`, 'error');
+          }
+          break;
+          
+        case 'studysettimer': // 学习设定时间（秒）
+          const studySec = parseInt(dataValue, 10);
+          if (!isNaN(studySec) && studySec > 0) {
+            addLog(`设置学习时间: ${studySec} 秒`);
+            studySetSeconds = studySec;
+            studyRemainingSeconds = studySec;
+            updateStudySetTime();
+            updateStudyRemainingTime();
+          } else {
+            addLog(`studysettimer数据无效: ${dataValue}`, 'error');
+          }
+          break;
+          
+        default:
+          addLog(`未知命令: ${dataName}`, 'error');
+          break;
+      }
+    }
+
+    // 处理学习开始命令
+    function handleStudyStart() {
+      isStudyActive = true;
+      studyStatus.textContent = '学习中...';
+      studyStatus.className = 'text-sm text-secondary';
+      studyTimerIcon.className = 'w-32 h-32 rounded-full bg-green-50 flex items-center justify-center mb-4';
+      studyTimerIcon.querySelector('i').className = 'fa fa-hourglass-half text-5xl text-secondary';
+      
+      // 启动学习计时器
+      if (studyTimer) clearInterval(studyTimer);
+      studyTimer = setInterval(() => {
+        if (isStudyActive && studyRemainingSeconds > 0) {
+          studyRemainingSeconds--;
+          updateStudyRemainingTime();
+          
+          // 时间到
+          if (studyRemainingSeconds <= 0) {
+            studyRemainingSeconds = 0;
+            updateStudyRemainingTime();
+            handleStudyEnd();
+            addLog('学习时间已结束！');
+          }
+        }
+      }, 1000);
+    }
+
+    // 处理学习结束命令
+    function handleStudyEnd() {
+      isStudyActive = false;
+      if (studyTimer) {
+        clearInterval(studyTimer);
+        studyTimer = null;
+      }
+      
+      studyStatus.textContent = '学习已结束';
+      studyStatus.className = 'text-sm text-primary';
+      studyTimerIcon.className = 'w-32 h-32 rounded-full bg-gray-50 flex items-center justify-center mb-4';
+      studyTimerIcon.querySelector('i').className = 'fa fa-hourglass-end text-5xl text-primary';
+    }
+
+    // 辅助函数：格式化秒数为时分秒
+    function formatTime(seconds) {
+      const hours = Math.floor(seconds / 3600).toString().padStart(2, '0');
+      const minutes = Math.floor((seconds % 3600) / 60).toString().padStart(2, '0');
+      const secs = (seconds % 60).toString().padStart(2, '0');
+      return `${hours}:${minutes}:${secs}`;
+    }
+
+    // 辅助函数：格式化秒数为分秒
+    function formatMinutesSeconds(seconds) {
+      const minutes = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const secs = (seconds % 60).toString().padStart(2, '0');
+      return `${minutes}:${secs}`;
+    }
+
+    // 更新LED状态显示
+    function updateLEDStatus(status) {
+      if (status === 'ON') {
+        ledElement.className = 'w-32 h-32 rounded-full bg-yellow-400 flex items-center justify-center mb-4 transition-all duration-300 led-glow';
+        ledElement.querySelector('i').className = 'fa fa-lightbulb-o text-5xl text-yellow-200';
+        ledStatus.textContent = '已开启';
+        ledStatus.className = 'text-sm text-secondary';
+      } else if (status === 'OFF') {
+        ledElement.className = 'w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center mb-4 transition-all duration-300';
+        ledElement.querySelector('i').className = 'fa fa-lightbulb-o text-5xl text-gray-400';
+        ledStatus.textContent = '已关闭';
+        ledStatus.className = 'text-sm text-gray-500';
+      }
+    }
+
+    // 更新光照强度显示
+    function updateLightIntensity(value) {
+      lightIntensity.textContent = `${value} 流明`;
+      
+      if (value < 300) {
+        lightStatus.textContent = '光照不足，可能影响视力';
+        lightStatus.className = 'text-sm text-warning';
+      } else if (value > 1000) {
+        lightStatus.textContent = '光照过强，可能造成不适';
+        lightStatus.className = 'text-sm text-warning';
+      } else {
+        lightStatus.textContent = '光照适宜，有利于学习';
+        lightStatus.className = 'text-sm text-secondary';
+      }
+    }
+
+    // 更新坐姿检测显示
+    function updatePostureStatus(angle) {
+      postureAngle.textContent = `${angle.toFixed(1)} °`;
+      
+      if (angle > 50) {
+        // 坐姿不正确
+        postureElement.className = 'w-32 h-32 rounded-full bg-red-50 flex items-center justify-center mb-4 transition-all duration-300 posture-warning';
+        postureElement.querySelector('i').className = 'fa fa-exclamation-triangle text-5xl text-danger';
+        postureStatus.textContent = '坐姿不正确，请调整！';
+        postureStatus.className = 'text-sm text-danger';
+      } else {
+        // 坐姿正确
+        postureElement.className = 'w-32 h-32 rounded-full bg-green-50 flex items-center justify-center mb-4 transition-all duration-300';
+        postureElement.querySelector('i').className = 'fa fa-check text-5xl text-secondary';
+        postureStatus.textContent = '坐姿良好';
+        postureStatus.className = 'text-sm text-secondary';
+      }
+    }
+
+    // 运行计时相关函数
+    function startRuntimeTimer() {
+      if (runtimeTimer) clearInterval(runtimeTimer);
+      
+      runtimeTimer = setInterval(() => {
+        if (isConnected) { // 仅在连接状态更新计时
+          runtimeSeconds++;
+          updateRuntimeDuration();
+        }
+      }, 1000);
+    }
+
+    function stopRuntimeTimer() {
+      if (runtimeTimer) {
+        clearInterval(runtimeTimer);
+        runtimeTimer = null;
+      }
+    }
+
+    function resetRuntimeTimer() {
+      runtimeSeconds = 0;
+      updateRuntimeDuration();
+      addLog('运行计时已重置');
+    }
+
+    function updateRuntimeDuration() {
+      runtimeDuration.textContent = formatTime(runtimeSeconds);
+    }
+
+    // 学习时间相关函数
+    function updateStudySetTime() {
+      studySetTime.textContent = `设定: ${formatMinutesSeconds(studySetSeconds)}`;
+    }
+
+    function updateStudyRemainingTime() {
+      studyRemainingTime.textContent = formatMinutesSeconds(studyRemainingSeconds);
+    }
+
+    // 重置监控状态
+    function resetMonitoringStatus(disconnected = false) {
+      // LED状态重置
+      ledElement.className = 'w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center mb-4 transition-all duration-300';
+      ledElement.querySelector('i').className = 'fa fa-lightbulb-o text-5xl text-gray-400';
+      ledStatus.textContent = disconnected ? '未连接' : '等待数据';
+      ledStatus.className = 'text-sm text-gray-500';
+      
+      // 光照强度重置
+      lightIntensity.textContent = '-- 流明';
+      lightStatus.textContent = disconnected ? '未连接' : '等待数据...';
+      lightStatus.className = 'text-sm text-gray-500';
+      
+      // 坐姿检测重置
+      postureElement.className = 'w-32 h-32 rounded-full bg-gray-50 flex items-center justify-center mb-4 transition-all duration-300';
+      postureElement.querySelector('i').className = 'fa fa-user text-5xl text-gray-400';
+      postureAngle.textContent = '-- °';
+      postureStatus.textContent = disconnected ? '未连接' : '等待数据...';
+      postureStatus.className = 'text-sm text-gray-500';
+      
+      // 运行计时重置
+      runtimeDuration.textContent = '00:00:00';
+      
+      // 学习计时重置
+      studySetSeconds = 0;
+      studyRemainingSeconds = 0;
+      isStudyActive = false;
+      if (studyTimer) {
+        clearInterval(studyTimer);
+        studyTimer = null;
+      }
+      studySetTime.textContent = '未设定';
+      studyRemainingTime.textContent = '00:00';
+      studyStatus.textContent = '等待开始...';
+      studyStatus.className = 'text-sm text-gray-500';
+      studyTimerIcon.className = 'w-32 h-32 rounded-full bg-gray-50 flex items-center justify-center mb-4';
+      studyTimerIcon.querySelector('i').className = 'fa fa-hourglass-start text-5xl text-primary';
+    }
+
+    // 更新连接状态显示
+    function updateConnectionStatus() {
+      if (isConnected) {
+        connectionStatus.innerHTML = '<i class="fa fa-circle text-secondary mr-1"></i><span>已连接</span>';
+      } else {
+        connectionStatus.innerHTML = '<i class="fa fa-circle text-danger mr-1"></i><span>未连接</span>';
+      }
+    }
+
+    // 添加日志信息
+    function addLog(message, type = 'info') {
+      const timestamp = new Date().toLocaleTimeString();
+      const logEntry = document.createElement('p');
+      
+      if (type === 'error') {
+        logEntry.className = 'text-danger mb-1';
+        logEntry.innerHTML = `[${timestamp}] <span class="font-bold">错误:</span> ${message}`;
+      } else {
+        logEntry.className = 'text-gray-700 mb-1';
+        logEntry.innerHTML = `[${timestamp}] ${message}`;
+      }
+      
+      logContainer.appendChild(logEntry);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    // 清空日志
+    function clearLog() {
+      logContainer.innerHTML = '<p class="text-gray-500">日志已清空</p>';
+    }
+
+    // 事件监听
+    connectBtn.addEventListener('click', connectSerial);
+    disconnectBtn.addEventListener('click', disconnectSerial);
+    clearLogBtn.addEventListener('click', clearLog);
+    resetRuntimeBtn.addEventListener('click', resetRuntimeTimer);
+
+    // 页面关闭时自动断开连接
+    window.addEventListener('beforeunload', async () => {
+      if (isConnected) {
+        await disconnectSerial();
+      }
+    });
+
+    // 页面加载时初始化
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
