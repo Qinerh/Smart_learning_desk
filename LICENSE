@@ -1,28 +1,27 @@
-# 版权声明（License Notice）
+MIT License
 
-Copyright (c) 2026 Qinerh. All rights reserved.
+Copyright (c) 2026 Qinerh
 
-本项目（智能学习桌 / Smart Learning Desk）为个人学习与技术交流用途的原创作品，**仅供学习、参考与个人研究**。
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-## 你可以
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
-- 阅读、克隆（fork）本仓库，用于个人学习、课程作业或技术研究；
-- 在注明来源（仓库地址与作者）的前提下，引用少量代码片段做讲解或笔记。
-
-## 未经书面许可，你不可以
-
-- 将本项目的全部或部分代码、设计、文档用于**商业用途**或对外提供付费服务；
-- 重新分发、发布本项目或其衍生作品（包括打包进其他产品或课程材料）；
-- 删除或修改本文件及源码中的版权声明。
-
-## 第三方组件
-
-仓库内含的 ST 标准外设库、FreeRTOS、ARM CMSIS、正点原子模板、MaixPy 示例、Tailwind CSS、Font Awesome 等**不适用本声明**，各自遵循其原始许可，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
-## 免责
-
-本项目按“现状”提供，不附带任何明示或暗示的担保；因使用本项目造成的任何直接或间接损失，作者不承担责任。涉及 220 V 市电、锂电池与舵机的部分请在专业指导下操作。
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ---
 
-如需商业授权或合作，请通过 GitHub Issue 联系作者。
+说明：本许可仅覆盖本项目原创部分（应用层代码、组态工程、Web 界面、文档）。
+仓库内第三方组件（ST 标准外设库、FreeRTOS、ARM CMSIS、正点原子模板、MaixPy 示例、
+Tailwind CSS、Font Awesome 等）仍遵循其原始许可，详见 THIRD_PARTY_NOTICES.md。
