@@ -280,7 +280,7 @@ Keil5 打开 `Keil5/LED.uvprojx`，选择 STM32F103 器件，编译下载；天�
 
 ## 14. 许可与合规
 
-- **原创代码**：版权归项目作者所有，开源许可待选定（建议 MIT 或 Apache-2.0）；在选定前请勿默认按任意协议再分发。
+- **原创代码**：Copyright (c) 2026 Qinerh，保留所有权利，**仅供学习与个人研究**；未经许可不得商用、再分发或删除版权声明，详见 [LICENSE](LICENSE)。
 - **第三方组件**：STM32 标准外设库/HAL（ST 许可）、FreeRTOS（MIT）、ARM CMSIS（Apache-2.0）、正点原子 SYSTEM 模板（原厂版权）、MaixPy 示例、Tailwind CSS（MIT）、Font Awesome Free（CC BY 4.0 / OFL / MIT）等，各自遵循原许可，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - **素材**：仓库不含第三方音乐、影视、游戏美术或角色语音；语音合成音频、ASR 模型与演示视频均未上传。
 - **个人信息**：已清除工程文件中的 WiFi 凭据与调试器序列号，提交中不含手机号、住址等个人信息。
